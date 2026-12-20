@@ -39,6 +39,19 @@ export const iniciarVistoria = (email, codigo, vistoria, imovel) =>
     p_imovel: imovel,
   });
 
+// Estatísticas da vistoria finalizada: tipo, empreendimento e não conformidades
+// (ambiente/item/status, sem comentários nem fotos). Se falhar, o app tenta de novo depois.
+export const registrarEstatisticas = (email, codigo, vistoria, tipo, empreendimento, naoConformidades, itensAvaliados) =>
+  chamar('registrar_estatisticas', {
+    p_email: normalizarEmail(email),
+    p_codigo: normalizarCodigo(codigo),
+    p_vistoria: vistoria,
+    p_tipo: tipo,
+    p_empreendimento: empreendimento,
+    p_nao_conformidades: naoConformidades,
+    p_itens_avaliados: itensAvaliados,
+  });
+
 const MENSAGENS = {
   nao_encontrado: 'Não encontramos uma compra com esse e-mail e código. Confira se usou o mesmo e-mail da compra e o código completo.',
   cancelado: 'Esta compra foi cancelada ou reembolsada, por isso o acesso está bloqueado.',

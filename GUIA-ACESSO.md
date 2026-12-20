@@ -68,6 +68,18 @@ Faça uma compra de teste pela Hotmart e confira três coisas:
 2. O código que o cliente vê é exatamente o que aparece na tabela `acessos`?
 3. O e-mail usado na compra é o mesmo que o cliente digita no app?
 
+## Estatísticas das vistorias (uma vez só)
+Para o app gravar tipo de vistoria, empreendimento e não conformidades de cada
+relatório gerado, rode também o arquivo `supabase/estatisticas.sql` no **SQL Editor**
+(mesmo caminho do passo 2). Sem isso, o app funciona normal, só não grava as estatísticas.
+
+Para consultar depois, no **SQL Editor**:
+```sql
+select * from estatisticas_por_empreendimento;  -- empreendimentos que mais aparecem
+select * from estatisticas_por_problema;        -- problemas que mais aparecem
+select * from estatisticas_por_tipo;            -- novo / usado / entrada / saída
+```
+
 ## Dia a dia (rodar no SQL Editor)
 
 Ver os acessos:
@@ -97,5 +109,5 @@ update acessos set status = 'cancelado', cancelado_motivo = 'manual' where trans
 - **Vistoria perdida:** se o cliente limpar os dados do navegador no meio da vistoria, ela se perde e o crédito já foi gasto. Reforce na página de vendas: gere e salve o PDF no mesmo dia. Para liberar de novo, use o comando acima.
 - **Internet:** é preciso para entrar e para tocar em Continuar na tela de dados. Depois disso, o resto funciona offline.
 - **Plano gratuito:** o Supabase pode pausar projetos gratuitos sem uso por um tempo. Confira as regras atuais, porque uma pausa derruba o login e o recebimento das compras.
-- **Privacidade:** o servidor guarda e-mail e código da compra, que uma vistoria foi iniciada (código aleatório e data) e o que a Hotmart enviar. Fotos, nome do imóvel e respostas da vistoria não saem do celular. Atualize a Política de privacidade (já ajustei o rascunho no documento).
+- **Privacidade:** o servidor guarda e-mail e código da compra, que uma vistoria foi iniciada (código aleatório e data), o que a Hotmart enviar e, ao gerar o PDF, o resumo estatístico: tipo de vistoria, nome do empreendimento e a lista de não conformidades (ambiente, item e status). Nome do cliente, unidade, comentários e fotos não saem do celular. Atualize a Política de privacidade para mencionar esse resumo estatístico.
 - **Segurança:** a chave publishable pode ficar no app. A chave secret e a service_role nunca.

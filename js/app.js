@@ -1,6 +1,6 @@
 import { salvarEstado, carregarEstado, salvarFoto, carregarFoto, apagarFoto, limparTudo, salvarSessao, carregarSessao } from './db.js';
 import { gerarRelatorioPdf } from './relatorio.js';
-import { acessoAtivo, entrar, iniciarVistoria, mensagemDoMotivo, normalizarEmail, normalizarCodigo } from './acesso.js';
+import { acessoAtivo, entrar, iniciarVistoria, registrarEstatisticas, mensagemDoMotivo, normalizarEmail, normalizarCodigo } from './acesso.js';
 
 const app = document.getElementById('app');
 const topoInfo = document.getElementById('topo-info');
@@ -46,7 +46,7 @@ function novoCodigo() {
 }
 
 function estadoNovo() {
-  return { v: 2, tela: 'dados', nome: '', imovel: '', unidade: '', tipoId: null, codigo: novoCodigo(), criadaEm: Date.now(), itens: [], atual: null, creditoOk: false };
+  return { v: 2, tela: 'dados', nome: '', imovel: '', unidade: '', tipoId: null, codigo: novoCodigo(), criadaEm: Date.now(), itens: [], atual: null, creditoOk: false, pdfGerado: false, estatisticasEnviadas: false };
 }
 
 // Vistorias iniciadas em versões anteriores usavam outros nomes de complemento; converte para os atuais.
@@ -65,6 +65,8 @@ function migrar(e) {
   (e.itens ?? []).forEach(ajusta);
   ajusta(e.atual);
   if (typeof e.unidade !== 'string') e.unidade = '';
+  if (typeof e.pdfGerado !== 'boolean') e.pdfGerado = false;
+  if (typeof e.estatisticasEnviadas !== 'boolean') e.estatisticasEnviadas = false;
   e.v = 2;
   return e;
 }
@@ -81,6 +83,29 @@ function nomeDoArquivo(imovel, quando) {
   const dd = String(quando.getDate()).padStart(2, '0');
   const mm = String(quando.getMonth() + 1).padStart(2, '0');
   return `${limpo || 'Vistoria'} - ${dd}-${mm}-${quando.getFullYear()}.pdf`;
+}
+
+// Grava no servidor só o resumo estatístico da vistoria finalizada: tipo,
+// empreendimento e não conformidades (ambiente/item/status). Sem nome do
+// cliente, unidade, comentários ou fotos. Falha em silêncio e tenta de novo
+// na próxima abertura do app; nunca trava a geração do PDF.
+async function enviarEstatisticas() {
+  if (!acessoAtivo() || !sessao || !estado?.creditoOk || !estado.pdfGerado || estado.estatisticasEnviadas) return;
+  const naoConformidades = estado.itens
+    .filter((i) => i.status === 'ressalva' || i.status === 'nao_conforme')
+    .map((i) => ({ ambiente: i.ambienteId, item: i.itemId, status: i.status }));
+  const avaliados = estado.itens.filter((i) => i.status !== 'nao_se_aplica').length;
+  try {
+    const resultado = await registrarEstatisticas(
+      sessao.email, sessao.codigo, estado.codigo, estado.tipoId, estado.imovel, naoConformidades, avaliados,
+    );
+    if (resultado?.ok) {
+      estado.estatisticasEnviadas = true;
+      gravar();
+    }
+  } catch {
+    // sem internet ou função ainda não criada no Supabase: tenta de novo depois
+  }
 }
 
 function irPara(tela) {
@@ -564,7 +589,11 @@ TELAS.final = () => {
         itens, config, logoBytes,
       });
       pdfAtual = { blob, nome: nomeDoArquivo(estado.imovel, agora) };
+      estado.pdfGerado = true;
+      estado.estatisticasEnviadas = false; // regrava se o relatório for gerado de novo
+      gravar();
       mostrarPdf();
+      enviarEstatisticas();
     } catch (e) {
       console.error(e);
       avisar('Não consegui gerar o PDF. Tente de novo; se repetir, remova algumas fotos.');
@@ -640,6 +669,7 @@ async function iniciar() {
     sessao = null;
   }
   render('inicio');
+  enviarEstatisticas(); // nova tentativa se o PDF foi gerado sem internet
   navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
