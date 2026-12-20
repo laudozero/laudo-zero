@@ -1,5 +1,5 @@
 // Guarda os arquivos do app no celular para funcionar sem internet.
-const VERSAO = 'lz-v3';
+const VERSAO = 'lz-v4';
 const ARQUIVOS = [
   './', './index.html', './manifest.json', './checklist-config.json',
   './css/estilo.css', './js/app.js', './js/db.js', './js/acesso.js', './js/config-acesso.js', './js/pdf.js', './js/relatorio.js',
